@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: riskmapper
+      POSTGRES_PASSWORD: riskmapper_dev_password
+      POSTGRES_DB: pg_supplier_risk
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql/migrations:/docker-entrypoint-initdb.d:ro

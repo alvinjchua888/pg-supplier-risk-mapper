@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyBsUnsK2reSyYrzKLMtY8eMN6vddXKz7xM",
+  "appId": "1:200299761613:web:acceec7182a4d1c2dcfe84",
+  "authDomain": "lively-balm-ztpdm.firebaseapp.com",
+  "messagingSenderId": "200299761613",
+  "projectId": "lively-balm-ztpdm",
+  "projectNumber": "200299761613",
+  "storageBucket": "lively-balm-ztpdm.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "pg-supplier-risk-db"
+}

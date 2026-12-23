@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "Facility": {
+      "title": "Facility",
+      "description": "Physical supply chain facility across Tier 1, Tier 2, or Tier 3.",
+      "type": "object",
+      "properties": {
+        "osId": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "facilityType": { "type": "string", "maxLength": 40 },
+        "tier": { "type": "integer" },
+        "countryIso2": { "type": "string", "maxLength": 2, "pattern": "^[A-Z]{2}$" },
+        "adminRegion": { "type": "string", "maxLength": 80 },
+        "exportPort": { "type": "string", "maxLength": 12 },
+        "waterStress": { "type": "number" },
+        "geoRisk": { "type": "integer" },
+        "aiConfidence": { "type": "number" },
+        "backupName": { "type": "string", "maxLength": 140 },
+        "backupQualified": { "type": "boolean" },
+        "isPublic": { "type": "boolean" }
+      },
+      "required": ["name", "facilityType", "tier", "countryIso2", "adminRegion", "waterStress", "geoRisk", "aiConfidence", "backupQualified", "isPublic"]
+    },
+    "ProductSku": {
+      "title": "ProductSku",
+      "description": "P&G consumer packaged goods SKU in the pilot portfolio.",
+      "type": "object",
+      "properties": {
+        "skuCode": { "type": "string", "maxLength": 40 },
+        "brand": { "type": "string", "maxLength": 60 },
+        "name": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 60 },
+        "annualRevenueM": { "type": "number" },
+        "launchQuarter": { "type": "string", "maxLength": 20 },
+        "complianceClaims": { "type": "array" },
+        "isPublic": { "type": "boolean" }
+      },
+      "required": ["skuCode", "brand", "name", "category", "annualRevenueM", "launchQuarter", "complianceClaims", "isPublic"]
+    },
+    "SupplyEdge": {
+      "title": "SupplyEdge",
+      "description": "Directed material flow or manufacturing relationship between nodes.",
+      "type": "object",
+      "properties": {
+        "edgeKind": { "type": "string", "maxLength": 20 },
+        "srcId": { "type": "string", "maxLength": 60 },
+        "dstId": { "type": "string", "maxLength": 60 },
+        "materialName": { "type": "string", "maxLength": 140 },
+        "materialCategory": { "type": "string", "maxLength": 40 },
+        "volumeShare": { "type": "number" },
+        "isSoleSource": { "type": "boolean" },
+        "substitutionWeeks": { "type": "integer" },
+        "evidenceType": { "type": "string", "maxLength": 30 },
+        "confidenceScore": { "type": "number" },
+        "isPublic": { "type": "boolean" }
+      },
+      "required": ["edgeKind", "srcId", "dstId", "materialName", "volumeShare", "isSoleSource", "evidenceType", "confidenceScore", "isPublic"]
+    },
+    "Certification": {
+      "title": "Certification",
+      "description": "Facility-scoped compliance or sustainability certification.",
+      "type": "object",
+      "properties": {
+        "facilityId": { "type": "string", "maxLength": 60 },
+        "standard": { "type": "string", "maxLength": 40 },
+        "certNumber": { "type": "string", "maxLength": 60 },
+        "issuingBody": { "type": "string", "maxLength": 80 },
+        "scopeSummary": { "type": "string", "maxLength": 200 },
+        "expiresAt": { "type": "string", "maxLength": 20 },
+        "verificationStatus": { "type": "string", "maxLength": 20 },
+        "sourceLabel": { "type": "string", "maxLength": 60 },
+        "isPublic": { "type": "boolean" }
+      },
+      "required": ["facilityId", "standard", "certNumber", "issuingBody", "scopeSummary", "expiresAt", "verificationStatus", "sourceLabel", "isPublic"]
+    },
+    "ExtractionDocument": {
+      "title": "ExtractionDocument",
+      "description": "AI-extracted compliance PDF queued for human review and graph commit.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "docType": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 20 },
+        "overallConfidence": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 400 },
+        "extractedFields": { "type": "array" },
+        "entityMatch": { "type": "object" },
+        "targetFacilityId": { "type": "string", "maxLength": 60 },
+        "applyAction": { "type": "object" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "isPublic", "fileName", "docType", "status", "overallConfidence", "summary", "targetFacilityId", "createdAt"]
+    },
+    "AnalystNote": {
+      "title": "AnalystNote",
+      "description": "Per-user mitigation note attached to a facility.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "facilityId": { "type": "string", "maxLength": 60 },
+        "priority": { "type": "string", "maxLength": 20 },
+        "body": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "facilityId", "priority", "body", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/facilities/{facilityId}": {
+      "schema": "Facility",
+      "description": "Shared P&G pilot supply chain facilities (server-managed writes)"
+    },
+    "/product_skus/{skuId}": {
+      "schema": "ProductSku",
+      "description": "Shared P&G pilot SKU catalog (server-managed writes)"
+    },
+    "/supply_edges/{edgeId}": {
+      "schema": "SupplyEdge",
+      "description": "Directed material and manufacturing graph edges (server-managed writes)"
+    },
+    "/certifications/{certId}": {
+      "schema": "Certification",
+      "description": "Facility-level compliance certificates (server-managed writes)"
+    },
+    "/extraction_documents/{docId}": {
+      "schema": "ExtractionDocument",
+      "description": "AI-extracted compliance documents (server-managed writes; public pilot docs + owner-scoped uploads)"
+    },
+    "/analyst_notes/{noteId}": {
+      "schema": "AnalystNote",
+      "description": "Owner-scoped risk mitigation notes written directly by signed-in analysts"
+    }
+  }
+}

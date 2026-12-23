@@ -1,0 +1,90 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection facilities (ID: facilityId): server-managed P&G supply chain facility catalog (accessed via authenticated Express API using Admin SDK).
+// - Collection product_skus (ID: skuId): server-managed P&G pilot SKU catalog.
+// - Collection supply_edges (ID: edgeId): server-managed directed supply & manufacturing edges.
+// - Collection certifications (ID: certId): server-managed facility compliance certifications.
+// - Collection extraction_documents (ID: docId): server-managed AI-extracted compliance documents (public pilot docs + owner-scoped uploads enforced by server ID token checks).
+// - Collection analyst_notes (ID: auto-ID): ownerId: string (required, immutable, <= 128), facilityId: string (required, immutable, <= 60, existing facility), priority: string ('HIGH'|'MEDIUM'|'LOW'), body: string (required, 1..500), createdAt: string (required, immutable, <= 40).
+//
+// Access Matrix:
+// - facilities, product_skus, supply_edges, certifications, extraction_documents -> client read/write: denied (server-only via Firebase Admin SDK with verifyIdToken).
+// - analyst_notes -> get/list: owner (resource.data.ownerId == request.auth.uid); create: authenticated owner with valid schema & existing facilityId; update: owner (mutable: priority, body); delete: owner.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidAnalystNote(data) {
+      return data.keys().hasAll(['ownerId', 'facilityId', 'priority', 'body', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'facilityId', 'priority', 'body', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.facilityId is string
+        && data.facilityId.size() > 0
+        && data.facilityId.size() <= 60
+        && data.facilityId.matches('^[A-Za-z0-9_-]+$')
+        && data.priority is string
+        && data.priority in ['HIGH', 'MEDIUM', 'LOW']
+        && data.body is string
+        && data.body.size() > 0
+        && data.body.size() <= 500
+        && data.createdAt is string
+        && data.createdAt.size() > 0
+        && data.createdAt.size() <= 40;
+    }
+
+    // Server-managed collections (all client reads/writes go through verified Express API routes)
+    match /facilities/{facilityId} {
+      allow read, write: if false;
+    }
+
+    match /product_skus/{skuId} {
+      allow read, write: if false;
+    }
+
+    match /supply_edges/{edgeId} {
+      allow read, write: if false;
+    }
+
+    match /certifications/{certId} {
+      allow read, write: if false;
+    }
+
+    match /extraction_documents/{docId} {
+      allow read, write: if false;
+    }
+
+    // Owner-scoped analyst mitigation notes (direct client Firestore Web SDK access)
+    match /analyst_notes/{noteId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidAnalystNote(request.resource.data)
+        && exists(/databases/$(database)/documents/facilities/$(request.resource.data.facilityId));
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidAnalystNote(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'facilityId', 'createdAt']);
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Default deny for any other collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
