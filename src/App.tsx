@@ -204,7 +204,13 @@ export default function App() {
     }
   }
 
-  async function handleExtractDocument(payload: { fileName?: string; rawText?: string; preset?: string }) {
+  async function handleExtractDocument(payload: {
+    fileName?: string;
+    mimeType?: string;
+    base64Data?: string;
+    rawText?: string;
+    preset?: string;
+  }) {
     const activeUser = await ensureSignedIn();
     if (!activeUser) return;
     setBusyAction('extract');
@@ -237,8 +243,26 @@ export default function App() {
   async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const rawText = await file.text().catch(() => '');
-    await handleExtractDocument({ fileName: file.name, rawText });
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (isPdf) {
+      const base64Data = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = typeof reader.result === 'string' ? reader.result : '';
+          resolve(result.includes(',') ? result.split(',')[1] : '');
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+      await handleExtractDocument({
+        fileName: file.name,
+        mimeType: 'application/pdf',
+        base64Data
+      });
+    } else {
+      const rawText = await file.text().catch(() => '');
+      await handleExtractDocument({ fileName: file.name, mimeType: file.type || 'text/plain', rawText });
+    }
     e.target.value = '';
   }
 
@@ -472,7 +496,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 truncate">
-                Multi-tier visibility across Tide, Pampers, Head &amp; Shoulders, Bounty &amp; Oral-B
+                Multi-tier visibility across Tide, Gillette, Pampers, Olay, Head &amp; Shoulders, Dawn, Bounty &amp; Oral-B
               </p>
             </div>
           </div>
@@ -692,12 +716,14 @@ export default function App() {
                   className="text-xs px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-800"
                 >
                   <option value="">None (Normal Operations)</option>
-                  <option value="node:T2-OLEO">Pasir Gudang Oleochemicals Shutdown (Tide + H&amp;S)</option>
+                  <option value="node:T2-OLEO">Pasir Gudang Oleochemicals Shutdown (Tide + Dawn + H&amp;S + Olay)</option>
+                  <option value="node:T2-BLAD">Solingen Precision Blades Halt (Gillette Sole Source)</option>
                   <option value="node:T2-SAP">Himeji SAP Core Polymer Outage (Pampers)</option>
-                  <option value="node:T2-RESN">Jurong Island PCR Resin &amp; PVA Film Halt</option>
+                  <option value="node:T2-PEPT">Osaka Peptide BioLab Shutdown (Olay Regenerist)</option>
+                  <option value="node:T2-RESN">Jurong Island PCR Resin &amp; PVA Film Halt (4 Plants)</option>
                   <option value="strait:MY-SG">Malacca Strait / Johor-Singapore Port Disruption</option>
-                  <option value="node:T2-PULP">Arauco BioPulp Wildfire / Drought Cut</option>
-                  <option value="node:T2-BRST">Suzhou Precision Bristles Customs Hold (Oral-B)</option>
+                  <option value="node:T2-PULP">Arauco BioPulp Wildfire / Drought Cut (Pampers + Bounty)</option>
+                  <option value="node:T2-BRST">Suzhou Precision Moldings Customs Hold (Oral-B + Gillette)</option>
                 </select>
               </div>
             </div>
@@ -1258,9 +1284,20 @@ export default function App() {
           <div className="space-y-4">
             <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  AI Compliance Document Extraction &amp; Entity Resolution
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-bold text-slate-900">
+                    AI Compliance Document Extraction &amp; Entity Resolution
+                  </h2>
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
+                      network.multimodalAiReady
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {network.multimodalAiReady ? 'Multimodal PDF AI Active' : 'Standard Document Parser'}
+                  </span>
+                </div>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Upload RSPO, ISCC PLUS, ISO 22716, ISO 13485, FSC, or COA compliance files to extract entities, match against canonical facilities, and commit renewals directly to the graph.
                 </p>
@@ -1286,14 +1323,21 @@ export default function App() {
                   disabled={busyAction === 'extract'}
                   className="text-xs px-3 py-2 rounded-md bg-brand-600 text-white font-semibold hover:bg-brand-700"
                 >
-                  + Extract Rotterdam Backup Qual
+                  + Rotterdam Surfactant Backup
+                </button>
+                <button
+                  onClick={() => handleExtractDocument({ preset: 'basel_olay_backup' })}
+                  disabled={busyAction === 'extract'}
+                  className="text-xs px-3 py-2 rounded-md border border-brand-100 bg-brand-50 text-brand-600 font-semibold hover:bg-brand-100"
+                >
+                  + Basel Olay Backup
                 </button>
                 <button
                   onClick={() => handleExtractDocument({ preset: 'suzhou_iso' })}
                   disabled={busyAction === 'extract'}
-                  className="text-xs px-3 py-2 rounded-md border border-brand-100 bg-brand-50 text-brand-600 font-semibold hover:bg-brand-100"
+                  className="text-xs px-3 py-2 rounded-md border border-slate-200 bg-slate-50 text-slate-700 font-semibold hover:border-slate-400"
                 >
-                  + Extract Suzhou ISO 13485
+                  + Suzhou ISO 13485
                 </button>
               </div>
             </div>

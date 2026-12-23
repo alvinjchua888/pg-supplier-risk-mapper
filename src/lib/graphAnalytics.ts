@@ -73,6 +73,7 @@ export interface ExtractionDocument {
     geoDistKm: number;
   };
   targetFacilityId: string;
+  extractionEngine?: string;
   createdAt: string;
   reviewedBy?: string;
 }
@@ -87,6 +88,7 @@ export interface AnalystNote {
 }
 
 export interface NetworkData {
+  multimodalAiReady?: boolean;
   facilities: Facility[];
   productSkus: ProductSku[];
   supplyEdges: SupplyEdge[];
@@ -252,7 +254,10 @@ export function countryLabel(code: string): string {
     CN: 'China',
     KR: 'South Korea',
     BR: 'Brazil',
-    BE: 'Belgium'
+    BE: 'Belgium',
+    SE: 'Sweden',
+    DE: 'Germany',
+    CH: 'Switzerland'
   };
   return map[code] || code;
 }
